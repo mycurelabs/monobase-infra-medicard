@@ -41,7 +41,7 @@ hapihub:
 
   image:
     repository: ghcr.io/mycurelabs/hapihub
-    tag: "11.20.167"
+    tag: "11.20.171-yakap.1"
     pullPolicy: IfNotPresent
 
   # 2 replicas like prod: one slow request (e.g. lab worklist) no longer stalls the only pod (#4521).
@@ -77,6 +77,29 @@ hapihub:
     BETTER_AUTH_RATE_LIMIT_MAX: "300"
     BETTER_AUTH_SESSION_COOKIE_CACHE_ENABLED: "false"
     CORS_ORIGINS: "https://cms-mycurex-dev.medicardphils.com"
+    # YAKAP 2027 pre-release (feat/yakap-2027). PhilHealth staging URLs default in hapihub.
+    YAKAP_ENABLED: "true"
+    # Record series offset so numbers don't clash with other test servers on the same accreditation.
+    YAKAP_RECORD_SERIES_START: "80001"
+
+  # YAKAP secrets live in the hand-made k8s Secret `hapihub-yakap` (not in git, not in Azure KV yet).
+  # YAKAP_SECRETS_KEY seals each clinic's cipher key at rest: losing it makes stored cipher keys unreadable.
+  env:
+    - name: YAKAP_STAGING_SOFTWARE_CERT_ID
+      valueFrom:
+        secretKeyRef:
+          name: hapihub-yakap
+          key: YAKAP_STAGING_SOFTWARE_CERT_ID
+    - name: YAKAP_STAGING_SECRET_KEY
+      valueFrom:
+        secretKeyRef:
+          name: hapihub-yakap
+          key: YAKAP_STAGING_SECRET_KEY
+    - name: YAKAP_SECRETS_KEY
+      valueFrom:
+        secretKeyRef:
+          name: hapihub-yakap
+          key: YAKAP_SECRETS_KEY
 
   livenessProbe:
     enabled: true
@@ -153,7 +176,7 @@ mycure:
 
   image:
     repository: ghcr.io/mycurelabs/mycureapp
-    tag: "10.25.177"
+    tag: "10.25.180-yakap.1"
     pullPolicy: IfNotPresent
 
   replicaCount: 2
